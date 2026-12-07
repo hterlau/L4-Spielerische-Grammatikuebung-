@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2a1940">
+<title>Rettet Incitatus! (Schülerfassung)</title>
+<meta name="claude:search" content="Ein spielerischer digitaler Escape Room für den Lateinunterricht zum Ablativ: Teams knacken ein Türschloss mit Ablativendungen, spielen Numerus-Ping-Pong, legen einen Plan auf einer Wachstafel frei und führen das Rennpferd Incitatus über einen Fluchtweg, indem sie die Funktion der Ablative bestimmen (Mittel, Grund, Ort, Begleitung). Jede Station hat ein eigenes großes Nachtbild, die Aufgaben liegen darüber. Mit Teamnamen, Countdown, Lösungswort und Lorbeerkränzen; auf dem Handy stehen Bild und Aufgabe kompakt untereinander.">
+<style>
+/* VOICE: Abenteuer für 11-Jährige – spannend, fröhlich, klar lesbar am iPad und Beamer
+   IDEA: ein Bilderbuch der Nacht auf dem Aventin; jede Station ist eine neue Seite mit eigenem Bild
+   PICTURE: pro Station eine große Szene (Gebüsch, Tür, Ping-Pong, Wachstafel, Fluchtweg, Rettung); die Aufgabe liegt als Karte darüber
+   COLOUR and TYPE: Nachtlila, Lampenorange, Pergament; iPad-Systemschrift, Latein in Georgia
+   LAYOUT: schmale Leiste (Lösungswort, Zeit), Stationenpfad, dann die Szene in voller Breite mit Aufgabenkarte */
+:root{color-scheme:light dark;--bg:light-dark(#f7f2ea,#1b1426);--card:light-dark(#fffdf9,#251c33);--ink:light-dark(#22182e,#f1eaf7);--muted:light-dark(#6b5f78,#b9aec6);--lila:light-dark(#5b2a86,#c9a6ee);--lila2:light-dark(#efe5f8,#33264a);--or:light-dark(#d9661a,#f29a52);--or2:light-dark(#fde9d8,#4a2e1c);--ok:light-dark(#2f7d5b,#7fd3a9);--ok2:light-dark(#e2f3ea,#1f3a2e);--line:light-dark(#e2d7ea,#3d3050)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 -apple-system,"SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;overflow-x:clip}
+.la{font-family:Georgia,"Times New Roman",serif}
+button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:12px max(3vw,12px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.top h1{margin:0;font-size:clamp(26px,3.4vw,38px);line-height:1.05;color:var(--lila)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.slots{display:flex;gap:6px}
+.slot{width:44px;height:50px;border-radius:9px;border:2px dashed var(--lila);display:grid;place-items:center;font:700 26px Georgia,serif;color:var(--lila);background:var(--card)}
+.slot.f{border-style:solid;background:var(--lila2);animation:pop .5s}
+@keyframes pop{50%{transform:scale(1.25) rotate(-6deg)}}
+.chip{font:700 17px/1 -apple-system,Helvetica,sans-serif;font-variant-numeric:tabular-nums;padding:12px 12px;border-radius:9px;background:var(--or2);white-space:nowrap}
+.chip.hot{animation:blink 1s infinite}@keyframes blink{50%{background:var(--or);color:#fff}}
+.ghost{border:2px solid var(--line);background:var(--card);border-radius:9px;padding:8px 12px;min-height:44px;font-size:16px}
+.path{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.st{border:2px solid var(--line);background:var(--card);border-radius:12px;padding:8px 10px;text-align:left;min-height:56px}
+.st b{display:block;font-size:16px}.st span{font-size:13px;color:var(--muted)}
+.st[aria-current=true]{border-color:var(--lila);box-shadow:0 0 0 3px var(--lila2)}
+.st.done{border-color:var(--ok);background:var(--ok2)}
+.st:disabled{opacity:.5;cursor:default}
+@media(max-width:760px){header.wrap{padding:8px 10px 4px}.top{gap:6px}.top h1{font-size:22px;width:100%}.tools{gap:5px;width:100%;flex-wrap:nowrap}.slots{gap:3px}.slot{width:30px;height:38px;font-size:19px;border-radius:7px}.chip{padding:10px 7px;font-size:15px}#team{display:none}.ghost{padding:4px 8px;font-size:13px;min-height:40px;white-space:nowrap}#sound{margin-left:auto}.path{gap:6px;margin-top:6px}.st{min-height:44px;padding:6px 8px;border-radius:10px}.st b{font-size:13px;line-height:1.2}.st span{display:none}}
+</style>
+<header class="wrap">
+  <div class="top">
+    <h1>Rettet Incitatus!</h1>
+    <div class="tools">
+      <div class="slots" id="slots" aria-label="Lösungswort"></div>
+      <span class="chip" id="timer">15:00</span>
+      <span class="chip" id="team" hidden></span>
+      <button class="ghost" id="sound" aria-pressed="true">Ton an</button>
+      <button class="ghost" id="restart">Neu starten</button>
+    </div>
+  </div>
+  <nav class="path" id="path" aria-label="Stationen"></nav>
+</header>
+
+<style>
+.scene{position:relative;border-radius:20px;overflow:hidden;background:#2a1940;height:clamp(480px,calc(100dvh - 120px),920px)}
+.scene>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.side{position:absolute;top:14px;right:14px;width:min(44%,520px);max-height:calc(100% - 28px);display:flex;flex-direction:column;gap:8px}
+.bubble{background:rgba(255,253,249,.95);color:#22182e;border-radius:16px 16px 16px 4px;padding:10px 14px;font-size:17px;box-shadow:0 6px 20px rgba(0,0,0,.25);flex:none}
+.bubble b{color:#5b2a86}
+.panel{flex:0 1 auto;min-height:0;background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-radius:18px;padding:16px 18px;box-shadow:0 10px 30px rgba(0,0,0,.35);overflow:auto}
+.panel h2{margin:0 0 4px;font-size:22px;color:var(--lila)}
+.task{margin:0 0 6px;font-weight:700;font-size:17px}
+.count{font-size:14px;color:var(--muted)}
+.q{font-size:clamp(24px,3vw,32px);margin:2px 0 10px;line-height:1.25}
+.q mark{background:var(--or2);color:inherit;padding:0 6px;border-radius:6px;border-bottom:3px solid var(--or)}
+.q small{display:block;font:15px/1.35 -apple-system,Helvetica,sans-serif;color:var(--muted);margin-top:4px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+.opt{border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:8px;min-height:48px;font-size:19px;text-align:center;transition:transform .15s}
+.opts.fn{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}@media(max-width:1100px){.opts.fn{grid-template-columns:repeat(3,minmax(0,1fr))}}.opts.fn .opt{font-size:15px;padding:6px 4px;line-height:1.15;hyphens:manual;-webkit-hyphens:manual}.opts.fn .opt b{display:block;font-size:15px}.opts.fn .opt small{font-size:11.5px;margin-top:2px}
+.opt:active{transform:scale(.96)}
+.opt.la{font-size:23px}
+.opt small{display:block;font-size:14px;color:var(--muted)}
+.opt.right{border-color:var(--ok);background:var(--ok2);font-weight:700}
+.opt.wrong{border-color:var(--or);background:var(--or2);text-decoration:line-through}
+.fb{min-height:0;margin-top:8px;border-radius:10px}
+.fb:not(:empty){padding:8px 12px}
+.fb.good{background:var(--ok2)}.fb.bad{background:var(--or2)}
+.fb b{font-family:Georgia,serif;font-size:21px;margin-right:6px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;align-items:center}
+.go{border:0;background:var(--lila);color:var(--bg);border-radius:12px;padding:12px 22px;min-height:50px;font-weight:700;font-size:20px}
+.tip{border:2px solid var(--or);background:transparent;border-radius:10px;padding:6px 14px;min-height:44px;font-size:16px}
+.tipbox{margin-top:8px;padding:10px 12px;border-left:4px solid var(--or);background:var(--or2);border-radius:8px;font-size:16px}
+.tipbox table{border-collapse:collapse}.tipbox td,.tipbox th{padding:3px 10px;text-align:left;border-bottom:1px solid var(--line)}
+.shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.win{text-align:center}
+.win .big{font:700 clamp(48px,8vw,80px)/1 Georgia,serif;color:var(--or);letter-spacing:.08em;animation:pop .6s}
+.fall{position:absolute;top:-30px;width:34px;pointer-events:none;animation:fall linear forwards;z-index:3}
+@keyframes fall{to{transform:translateY(900px) rotate(540deg)}}
+svg .mv{transition:transform .7s ease-in-out,opacity .7s}
+@media(max-width:760px){main.wrap{padding:4px 8px 10px}.scene{height:calc(100dvh - 110px);border-radius:16px}.side{left:8px;right:8px;top:8px;width:auto;max-height:none}.bubble{font-size:15px;padding:8px 12px;border-radius:14px}.panel{padding:12px 14px;overflow:visible}.panel h2{font-size:19px}.task{font-size:15px}.q{font-size:24px;margin-bottom:8px}.q small{font-size:14px}.opts{grid-template-columns:repeat(2,minmax(0,1fr))}.opts.five,.opts.fn{grid-template-columns:repeat(3,minmax(0,1fr))}.opt{min-height:52px;font-size:17px;padding:8px}.opt.la{font-size:21px}.opt small{font-size:12px}.fb{font-size:16px}.fb b{font-size:19px}.win .big{font-size:56px}.go{width:100%}.row input{width:100%!important}.fall{width:26px}}
+</style>
+<main class="wrap" style="padding-top:2px">
+  <section class="scene" id="scene" aria-live="polite">
+    <svg id="pic" viewBox="0 0 1200 750" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Szene"></svg>
+    <div class="side" id="side"><div class="bubble" id="bubble"></div><div class="panel" id="panel"></div></div>
+  </section>
+</main>
+
+<style>
+.teach{margin-top:8px}
+.teach summary{cursor:pointer;font-weight:700;color:var(--lila);min-height:44px;display:flex;align-items:center}
+.teach table{border-collapse:collapse;width:100%;font-size:16px;margin:8px 0 18px}
+.teach th,.teach td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line);margin-top:14px;padding-top:10px}
+</style>
+<div class="wrap">
+  
+  <footer>prima · Lektion 4 · Escape Room zum Ablativ · Wortschatz bis Lektion 4, ohne Längenzeichen · erstellt mit Unterstützung von KI (Claude)</footer>
+</div>
+
+<script>
+{
+const CODE=["F","U","G","A"];
+const ENDS=["-a","-o","-e","-is","-ibus"];
+const PRAISE=["Bene!","Recte!","Optime!"];
+const FN={m:["Mittel","womit? wodurch?","Ablativ des Mittels"],b:["Begleitung","mit wem? (Unterform: Mittel)","Ablativ der Begleitung (Unterform des Ablativs des Mittels)"],g:["Grund","worüber? weshalb?","Ablativ des Grundes"],o:["Ort","wo?","Ablativ des Ortes"],a:["Ausgangs\u00adpunkt","woher?","Ablativ des Ausgangspunktes"]};
+const FNKEYS=["m","b","g","o","a"];
+const S=[
+ {name:"Die Tür der Hütte",short:"Ablativendungen",
+  story:"<b>Davus:</b> „Die Tür hat ein Schloss mit sechs Riegeln! Pomponius hat die Endungen weggekratzt. Jede richtige Ablativendung schiebt einen Riegel zurück.“",
+  task:"Welche Endung fehlt? Achtet auf Singular oder Plural und auf die Lernform.",
+  tip:'<table><tr><th></th><th>a-Dekl.</th><th>o-Dekl.</th><th>3. Dekl.</th></tr><tr><td>Abl. Sg.</td><td>amic-a</td><td>equ-o / aedifici-o</td><td>senator-e</td></tr><tr><td>Abl. Pl.</td><td>amic-is</td><td>equ-is / aedifici-is</td><td>senator-ibus</td></tr></table>',
+  done:"Klack! Der letzte Riegel springt zurück – die Tür ist offen.",
+  items:[
+   {q:"cum amic___",sub:"amica, amicam f · Ablativ Singular",a:"-a"},
+   {q:"in aedifici___",sub:"aedificium, aedificium n · Ablativ Plural",a:"-is"},
+   {q:"cum senator___",sub:"senator, senatorem m · Ablativ Singular",a:"-e"},
+   {q:"de equ___",sub:"equus, equum m · Ablativ Singular",a:"-o"},
+   {q:"cum mercator___",sub:"mercator, mercatorem m · Ablativ Plural",a:"-ibus"},
+   {q:"gladi___",sub:"gladius, gladium m · Ablativ Plural",a:"-is"}]},
+ {name:"Pseudolus ablenken",short:"Numerus-Ping-Pong",
+  story:"<b>Afra:</b> „Pseudolus liebt Spiele! Wir spielen vor der Hütte Möhren-Ping-Pong. Bei jedem Treffer schaut er neugieriger aus dem Fenster. Nach 8 Treffern kommt er heraus!“",
+  task:"Davus (links) und Afra (rechts) sind abwechselnd am Zug: Singular → Plural oder Plural → Singular.",
+  tip:"Singular → Plural: -a / -o → -is · -e → -ibus<br>Plural → Singular: -ibus → -e · -is → -a oder -o (die Lernform entscheidet!)",
+  done:"Pseudolus kann nicht widerstehen und rennt den Möhren hinterher. Die Hütte ist leer!",
+  items:[
+   {q:"domino",sub:"dominus, dominum m · Abl. Sg. → Plural?",a:"dominis",o:["dominis","dominos","domini"]},
+   {q:"amicis",sub:"amicus, amicum m · Abl. Pl. → Singular?",a:"amico",o:["amico","amicum","amicus"]},
+   {q:"verbo",sub:"verbum, verbum n · Abl. Sg. → Plural?",a:"verbis",o:["verbis","verba","verbos"]},
+   {q:"mercatoribus",sub:"mercator, mercatorem m · Abl. Pl. → Singular?",a:"mercatore",o:["mercatore","mercatorem","mercator"]},
+   {q:"turba",sub:"turba, turbam f · Abl. Sg. → Plural?",a:"turbis",o:["turbis","turbae","turbas"]},
+   {q:"consiliis",sub:"consilium, consilium n · Abl. Pl. → Singular?",a:"consilio",o:["consilio","consilium","consilia"]},
+   {q:"praetore",sub:"praetor, praetorem m · Abl. Sg. → Plural?",a:"praetoribus",o:["praetoribus","praetores","praetorem"]},
+   {q:"tabernis",sub:"taberna, tabernam f · Abl. Pl. → Singular?",a:"taberna",o:["taberna","tabernam","tabernae"]}]},
+ {name:"Die Wachstafel",short:"Ablative übersetzen",
+  story:"<b>Lydia:</b> „Da liegt die Wachstafel mit dem Plan! Aber das Wachs ist verschmiert. Jeder richtig übersetzte Ablativ macht eine Zeile lesbar.“",
+  task:"Wie übersetzt ihr den markierten Ausdruck?",
+  tip:"Nach cum, e/ex, de, in steht der Ablativ: cum = mit · e/ex = aus · de = von, über · in = in, auf (wo?).<br>Ohne Präposition fragt ihr vom Prädikat aus: womit? wodurch? worüber? weshalb? und setzt eine passende deutsche Präposition ein.",
+  done:"Jetzt kennt ihr den ganzen Plan. Nichts wie weg!",
+  items:[
+   {q:"Marcipor <mark>cum carotis</mark> ad casam properat.",sub:"carota: die Möhre · casa: die Hütte",a:"mit den Möhren",o:["mit den Möhren","mit der Möhre","die Möhren"],de:"Marcipor eilt mit den Möhren zur Hütte."},
+   {q:"Narcissus <mark>de foro</mark> venit.",a:"vom Forum",o:["vom Forum","auf dem Forum","das Forum"],de:"Narcissus kommt vom Forum."},
+   {q:"Pomponius servos <mark>clamore</mark> vocat.",a:"durch Geschrei",o:["durch Geschrei","das Geschrei","über das Geschrei"],de:"Pomponius ruft die Sklaven durch Geschrei."},
+   {q:"Narcissus <mark>in taberna</mark> sedet.",a:"im Laden",o:["im Laden","aus dem Laden","mit dem Laden"],de:"Narcissus sitzt im Laden."},
+   {q:"Pomponius <mark>consilio</mark> gaudet.",a:"über den Plan",o:["über den Plan","mit dem Plan","den Plan"],de:"Pomponius freut sich über den Plan."},
+   {q:"Servi <mark>timore</mark> laborant.",a:"aus Angst",o:["aus Angst","die Angst","mit der Angst"],de:"Die Sklaven arbeiten aus Angst."}]},
+ {name:"Der Fluchtweg",short:"Funktion der Ablative",
+  story:"<b>Fidus:</b> „Schnell, über die Steine zum Gebüsch! Afra flüstert uns Sätze zu. Jede richtig bestimmte Funktion bringt Incitatus einen Stein weiter.“",
+  task:"Welche Funktion hat der markierte Ablativ? Fragt vom Prädikat aus.",
+  tip:"Womit? Wodurch? → Ablativ des Mittels<br>Mit wem? → Ablativ der Begleitung (mit cum) – eine Unterform des Ablativs des Mittels<br>Worüber? Weshalb? → Ablativ des Grundes<br>Wo? → Ablativ des Ortes (meist mit in)<br>Woher? → Ablativ des Ausgangspunktes (mit e/ex oder de)",
+  done:"Incitatus steht sicher im Gebüsch bei den Freunden!",
+  items:[
+   {q:"Davus Incitatum <mark>carotis</mark> vocat.",sub:"carota: die Möhre",a:"m",ex:"Womit ruft Davus Incitatus? – mit Möhren"},
+   {q:"Afra <mark>gaudio</mark> ridet.",a:"g",ex:"Weshalb lacht Afra? – vor Freude"},
+   {q:"Marcipor <mark>e taberna</mark> properat.",a:"a",ex:"Woher eilt Marcipor? – aus dem Laden"},
+   {q:"Incitatus <mark>in casa</mark> exspectat.",sub:"casa: die Hütte",a:"o",ex:"Wo wartet Incitatus? – in der Hütte"},
+   {q:"Lydia <mark>cum Fido</mark> properat.",a:"b",ex:"Mit wem eilt Lydia? – mit Fidus"},
+   {q:"Pomponius <mark>timore</mark> clamat.",a:"g",ex:"Weshalb schreit Pomponius? – vor Angst"},
+   {q:"Fidus Pseudolum <mark>clamore</mark> vocat.",a:"m",ex:"Wodurch ruft Fidus Pseudolus? – durch Geschrei"},
+   {q:"Narcissus <mark>in via</mark> exspectat.",a:"o",ex:"Wo wartet Narcissus? – auf der Straße"},
+   {q:"Pseudolus <mark>ex aedificio</mark> venit.",a:"a",ex:"Woher kommt Pseudolus? – aus dem Gebäude"},
+   {q:"Davus <mark>cum amicis</mark> venit.",a:"b",ex:"Mit wem kommt Davus? – mit den Freunden"}]}
+];
+
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const fresh=()=>({team:"",started:false,done:[false,false,false,false],cur:0,idx:0,end:0,finished:false,errors:0,shown:true});
+let st=fresh();
+try{const s=JSON.parse(localStorage.getItem("abl-escape3")||"null");if(s&&s.done)st=Object.assign(st,s)}catch(e){}
+const save=()=>{try{localStorage.setItem("abl-escape3",JSON.stringify(st))}catch(e){}};
+
+/* ---------- Töne ---------- */
+let snd=true,ac=null;
+function tone(f,d,type="sine",when=0){if(!snd)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.15,ac.currentTime+when);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+when+d);o.connect(g).connect(ac.destination);o.start(ac.currentTime+when);o.stop(ac.currentTime+when+d)}catch(e){}}
+const sGood=()=>{tone(660,.12);tone(880,.18,"sine",.1)},sBad=()=>tone(180,.25,"triangle"),sPing=()=>tone(520,.08,"square");
+const sWin=()=>[523,659,784,1046].forEach((f,i)=>tone(f,.25,"sine",i*.15));
+$("sound").onclick=()=>{snd=!snd;$("sound").textContent=snd?"Ton an":"Ton aus";$("sound").setAttribute("aria-pressed",snd)};
+
+/* ---------- Bildbausteine ---------- */
+const DEFS=`<defs>
+ <linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="0" y1="-300" x2="0" y2="620"><stop offset="0" stop-color="#1e1230"/><stop offset="1" stop-color="#5b2a86"/></linearGradient>
+ <radialGradient id="lamp" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd59a" stop-opacity=".9"/><stop offset="1" stop-color="#ffd59a" stop-opacity="0"/></radialGradient>
+ <g id="carrot"><path d="M0 0 L46 -9 L46 9Z" fill="#f29a52"/><path d="M8 -2 l6 3 M20 -4 l6 3 M30 -5 l6 3" stroke="#c2611f" stroke-width="2"/><path d="M46 -5 l14 -10 M46 0 l16 0 M46 5 l14 10" stroke="#5fae7c" stroke-width="4" stroke-linecap="round"/></g>
+ <g id="horse"><path d="M-70 -10 q0 -40 50 -44 h56 q22 0 30 -22 l18 -46 q8 -14 22 -6 l12 8 q8 6 2 16 l-26 52 q-6 14 -6 30 q0 26 -30 30 h-70 q-40 0 -58 -18z" fill="#f4ead8"/>
+  <path d="M78 -124 l14 -16 l6 18z" fill="#f4ead8"/><circle cx="96" cy="-108" r="4" fill="#22182e"/>
+  <path d="M64 -126 q-18 18 -22 52 q-2 20 -14 34" stroke="#d9661a" stroke-width="12" fill="none" stroke-linecap="round"/>
+  <path d="M-70 -24 q-34 6 -40 50" stroke="#d9661a" stroke-width="12" fill="none" stroke-linecap="round"/>
+  <g fill="#e6d8c0"><rect x="-58" y="10" width="16" height="70" rx="6"/><rect x="-30" y="10" width="16" height="70" rx="6"/><rect x="10" y="10" width="16" height="70" rx="6"/><rect x="36" y="10" width="16" height="70" rx="6"/></g>
+  <path d="M-62 -30 q50 14 110 0" stroke="#2e7d5b" stroke-width="10" fill="none"/></g>
+</defs>`;
+const BIG='x="-3000" y="-3000" width="7200" height="6800"';
+const stars=`<g fill="#fde9d8">${[...Array(70)].map((_,i)=>{const x=((i*397)%3600)-1200,y=((i*211)%700)-420;return `<circle cx="${x}" cy="${y}" r="${i%3?2:3}" opacity=".8"/>`}).join("")}</g>`;
+const sky=(moon=true)=>`<rect ${BIG} fill="url(#sky)"/>${stars}${moon?`<circle cx="520" cy="96" r="50" fill="#fde9d8"/><circle cx="498" cy="84" r="50" fill="#2c1b44" opacity=".5"/>`:""}`;
+const person=(x,y,s,tunic,hair,face="#e8c3a0",flip=1)=>`<g transform="translate(${x} ${y}) scale(${s*flip} ${s})"><path d="M-34 0 q0 -86 34 -92 q34 6 34 92z" fill="${tunic}"/><rect x="-6" y="-104" width="12" height="16" fill="${face}"/><circle cx="0" cy="-122" r="26" fill="${face}"/><path d="M-27 -126 q4 -30 27 -30 q24 0 27 30 q-12 -12 -27 -12 q-15 0 -27 12z" fill="${hair}"/><circle cx="9" cy="-120" r="3.4" fill="#22182e"/><path d="M4 -108 q6 4 12 0" stroke="#22182e" stroke-width="2.4" fill="none"/></g>`;
+const hut=(x,y,s,lit=true)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-20 100 L200 -20 L420 100Z" fill="#8a4b22"/><path d="M200 -20 L420 100 L396 100 L200 4Z" fill="#6b3818"/><rect x="10" y="100" width="380" height="220" fill="#c98a4b"/><rect x="10" y="100" width="380" height="22" fill="#a86c34"/><rect x="70" y="170" width="110" height="150" rx="6" fill="#5c3214"/><rect x="250" y="160" width="90" height="70" fill="${lit?"#f29a52":"#3a2356"}"/><path d="M295 160 v70 M250 195 h90" stroke="#6b3818" stroke-width="6"/></g>`;
+const bush=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})" fill="#1f3a2e"><circle cx="0" cy="0" r="70"/><circle cx="80" cy="-20" r="80"/><circle cx="170" cy="0" r="70"/><circle cx="90" cy="30" r="70"/><circle cx="40" cy="-50" r="40" fill="#2b5240"/><circle cx="130" cy="-60" r="34" fill="#2b5240"/></g>`;
+const ground=`<path d="M-3000 560 L0 560 Q300 500 600 540 T1200 520 L4200 520 V4000 H-3000Z" fill="#3a2356"/><path d="M-3000 640 L0 640 Q400 600 1200 650 L4200 650 V4000 H-3000Z" fill="#241632"/>`;
+const planks=(c1,c2,w=100)=>[...Array(72)].map((_,i)=>`<rect x="${-3000+i*w}" y="-3000" width="${w-2}" height="6800" fill="${i%2?c1:c2}"/>`).join("");
+
+function picStart(){return {f:{x:0,y:200,w:660,h:550},svg:sky()+ground+hut(300,230,.85)+bush(30,600,1.3)+person(120,575,.9,"#7fd3a9","#3a2356")+person(210,590,.85,"#f29a52","#7a4a1a")+person(290,580,.88,"#c9a6ee","#22182e")+person(370,595,.82,"#fde9d8","#a86c34")+bush(-40,710,1.2)+`<use href="#carrot" transform="translate(520 660) rotate(-15)"/>`}}
+function picDoor(k){
+  const bolts=[0,1,2,3,4,5].map(j=>{const open=j<k;return `<g class="mv" style="transform:translateX(${open?120:0}px)"><rect x="250" y="${190+j*62}" width="160" height="34" rx="8" fill="${open?"#7fd3a9":"#8d6a48"}" stroke="#3b220e" stroke-width="4"/><circle cx="270" cy="${207+j*62}" r="8" fill="#3b220e"/></g>`}).join("");
+  return {f:{x:150,y:150,w:560,h:530},svg:`<rect ${BIG} fill="#7a4a24"/>${planks("#8a5428","#7f4c24")}<rect x="-3000" y="790" width="7200" height="3000" fill="#3b220e"/>
+   <rect x="90" y="60" width="520" height="730" rx="16" fill="#5c3214" stroke="#3b220e" stroke-width="12"/>
+   <path d="M90 200 h520 M90 600 h520" stroke="#3b220e" stroke-width="14"/>
+   <rect x="210" y="160" width="320" height="410" rx="20" fill="#d9a441" stroke="#8a5a14" stroke-width="10"/>
+   <rect x="232" y="180" width="18" height="370" fill="#8a5a14"/>
+   ${bolts}
+   <circle cx="20" cy="150" r="110" fill="url(#lamp)"/><rect x="5" y="120" width="30" height="50" rx="6" fill="#f29a52"/>
+   <text x="370" y="650" text-anchor="middle" font-family="Georgia" font-size="44" fill="#fde9d8">${k} / 6 Riegel offen</text>`};
+}
+function picPong(k){
+  const curious=Math.min(1,k/8), side=k%2===0?110:370;
+  return {f:{x:10,y:80,w:610,h:670},svg:sky()+ground+hut(10,140,.75)+`<g opacity="${.2+curious*.8}">${person(216,354,.5,"#7a6a8a","#22182e")}</g>
+   <text x="216" y="105" text-anchor="middle" font-family="Georgia" font-size="26" fill="#fde9d8" opacity="${curious}">Pseudolus schaut …</text>
+   <rect x="90" y="600" width="400" height="18" rx="6" fill="#2e7d5b"/><rect x="286" y="552" width="8" height="66" fill="#fde9d8"/><rect x="110" y="618" width="14" height="80" fill="#1b1426"/><rect x="456" y="618" width="14" height="80" fill="#1b1426"/>
+   ${person(70,715,1,"#7fd3a9","#3a2356")}${person(540,715,1,"#f29a52","#7a4a1a","#e8c3a0",-1)}
+   <text x="70" y="742" text-anchor="middle" font-family="Georgia" font-size="22" fill="#fde9d8">Davus</text><text x="540" y="742" text-anchor="middle" font-family="Georgia" font-size="22" fill="#fde9d8">Afra</text>
+   <g class="mv" style="transform:translate(${side}px,520px)"><use href="#carrot" transform="scale(1.2)"/></g>
+   <text x="290" y="470" text-anchor="middle" font-family="Georgia" font-size="40" fill="#fde9d8">${k} / 8 Treffer</text>`};
+}
+function picTablet(k){
+  const it=S[2].items;
+  return {f:{x:15,y:55,w:655,h:690},svg:`<rect ${BIG} fill="#5a3418"/>${[...Array(60)].map((_,i)=>`<rect x="-3000" y="${-3000+i*110}" width="7200" height="106" fill="${i%2?"#633a1c":"#5a3418"}"/>`).join("")}
+   <rect x="-3000" y="600" width="7200" height="3000" fill="#3b220e"/>
+   <circle cx="300" cy="40" r="160" fill="url(#lamp)"/>
+   <rect x="20" y="60" width="640" height="520" rx="18" fill="#7a4a24" stroke="#3b220e" stroke-width="10"/>
+   <rect x="46" y="86" width="588" height="468" rx="8" fill="#a07a52"/>
+   ${it.map((x,j)=>{const y=150+j*70;return j<k?`<text x="64" y="${y}" font-family="Georgia" font-size="25" fill="#2a1408">${j+1}. ${esc(x.de)}</text>`:`<text x="64" y="${y}" font-family="Georgia" font-size="25" fill="#2a1408">${j+1}.</text><path d="M100 ${y-9} q100 -14 200 0 t200 0 t110 -4" stroke="#6b4a2c" stroke-width="28" fill="none" stroke-linecap="round"/>`}).join("")}
+   <g transform="translate(150 690) scale(.55)"><use href="#horse"/></g>
+   <text x="250" y="700" font-family="Georgia" font-size="24" fill="#fde9d8">Incitatus wartet im Stall.</text>`};
+}
+function picPath(k){
+  const n=10,pts=[...Array(n)].map((_,j)=>[150+j*64,700-j*14-Math.sin(j/(n-1)*Math.PI)*46]);
+  const pos=k===0?[70,690]:pts[k-1];
+  const trail="M60 700 "+pts.map(([x,y])=>`L${x} ${y+6}`).join(" ")+" L820 540";
+  return {f:{x:-70,y:330,w:990,h:420},svg:sky()+`<path d="M-3000 470 L0 470 Q300 420 600 450 T1200 430 L4200 430 V4000 H-3000Z" fill="#3a2356"/><path d="M-3000 560 L0 560 Q400 520 1200 570 L4200 570 V4000 H-3000Z" fill="#2a1a3d"/>`+
+   hut(-70,340,.55,true)+`<circle cx="100" cy="470" r="80" fill="url(#lamp)" opacity=".7"/>`+
+   `<path d="${trail}" stroke="#4a3560" stroke-width="64" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`+
+   bush(770,520,.95)+person(820,500,.55,"#c9a6ee","#22182e")+person(890,510,.52,"#7fd3a9","#3a2356")+
+   pts.map(([x,y],j)=>`<ellipse cx="${x}" cy="${y}" rx="30" ry="13" fill="${j<k?"#7fd3a9":"#a49bb6"}" stroke="#241632" stroke-width="3"/><text x="${x}" y="${y+6}" text-anchor="middle" font-family="Georgia" font-size="17" font-weight="700" fill="#241632">${j+1}</text>`).join("")+
+   `<g class="mv" style="transform:translate(${pos[0]}px,${pos[1]-10}px)"><use href="#horse" transform="scale(.45)"/></g>
+   <text x="850" y="390" text-anchor="middle" font-family="Georgia" font-size="32" fill="#fde9d8" opacity="${k>=n?1:0}">Geschafft!</text>`};
+}
+function picEnd(){return {f:{x:20,y:380,w:660,h:370},svg:sky()+ground+bush(250,560,1.6)+`<g transform="translate(200 640)"><use href="#horse"/></g>`+person(360,670,.85,"#7fd3a9","#3a2356")+person(450,680,.8,"#f29a52","#7a4a1a")+person(540,670,.84,"#c9a6ee","#22182e")+person(620,685,.78,"#fde9d8","#a86c34",undefined,-1)+`<use href="#carrot" transform="translate(40 700) rotate(-10)"/>`}}
+function laurel(n){return [0,1,2].map(i=>`<svg width="42" height="42" viewBox="0 0 30 30" style="opacity:${i<n?1:.25}"><path d="M15 26 C6 22 4 12 8 5 M15 26 C24 22 26 12 22 5" stroke="#2f7d5b" stroke-width="2" fill="none"/>${[0,1,2,3].map(k=>`<ellipse cx="${7+k*.6}" cy="${8+k*4.5}" rx="3.4" ry="1.8" fill="#2f7d5b" transform="rotate(-35 ${7+k*.6} ${8+k*4.5})"/><ellipse cx="${23-k*.6}" cy="${8+k*4.5}" rx="3.4" ry="1.8" fill="#2f7d5b" transform="rotate(35 ${23-k*.6} ${8+k*4.5})"/>`).join("")}</svg>`).join("")}
+const stars3=()=>st.errors<=3?3:st.errors<=8?2:1;
+
+/* ---------- Oberfläche ---------- */
+function bar(){
+  $("slots").innerHTML=CODE.map((c,i)=>`<span class="slot${st.done[i]?" f":""}">${st.done[i]?c:""}</span>`).join("");
+  $("team").hidden=!st.team;$("team").textContent="Team "+st.team;
+  $("path").innerHTML=S.map((s,i)=>{const open=st.started&&(i===0||st.done[i-1]);
+    return `<button class="st${st.done[i]?" done":""}" data-i="${i}" ${open?"":"disabled"} aria-current="${i===st.cur&&st.started&&!st.finished}"><b>${i+1}. ${s.name}</b><span>${s.short}${st.done[i]?" · "+CODE[i]:open?"":" · verschlossen"}</span></button>`}).join("");
+}
+let FOC={x:0,y:0,w:1200,h:750};
+function setPic(p,label){$("pic").innerHTML=DEFS+p.svg;FOC=p.f;$("pic").setAttribute("aria-label",label);fit()}
+// Bildausschnitt so wählen, dass der wichtige Bildteil (FOC) im freien Bereich neben bzw. unter dem Text liegt
+function fit(){
+  const sc=$("scene"),sd=$("side");let W=sc.clientWidth,H,fx,fy,fw,fh,bottom=false;
+  if(narrow()){const P=sd.offsetHeight+16;sc.style.minHeight=(P+Math.max(260,W*.62))+"px";H=sc.clientHeight;fx=8;fw=W-16;fy=P;fh=H-P-8;bottom=true}
+  else{sc.style.minHeight="";H=sc.clientHeight;const sw=sd.offsetWidth+28;fx=10;fw=W-sw-10;fy=10;fh=H-20}
+  if(W<=0||H<=0||fw<=0||fh<=0)return;
+  const f=FOC,s=Math.min(fw/f.w,fh/f.h);
+  const x0=f.x-(fx+(fw-f.w*s)/2)/s, y0=f.y-(fy+(bottom?(fh-f.h*s):(fh-f.h*s)/2))/s;
+  $("pic").setAttribute("viewBox",`${x0.toFixed(1)} ${y0.toFixed(1)} ${(W/s).toFixed(1)} ${(H/s).toFixed(1)}`);
+}
+function bubble(h){$("bubble").innerHTML=h;$("bubble").hidden=!h}
+const tipUI=s=>`<button class="tip" id="tipb">Tipp</button><div id="tipbox" hidden class="tipbox">${s.tip}</div>`;
+function bindTip(){const b=$("tipb");if(b)b.onclick=()=>{$("tipbox").hidden=!$("tipbox").hidden}}
+function drawPic(i,k){
+  if(i===0)setPic(picDoor(k),"Die Tür der Hütte mit sechs Riegeln");
+  if(i===1)setPic(picPong(k),"Davus und Afra spielen Möhren-Ping-Pong vor der Hütte");
+  if(i===2)setPic(picTablet(k),"Die Wachstafel mit dem Plan in der Hütte");
+  if(i===3)setPic(picPath(k),"Incitatus springt über die Steine des Fluchtwegs zum Gebüsch");
+}
+
+const narrow=()=>matchMedia("(max-width:760px)").matches;
+let lastView="";
+function showTop(){const v=(st.started?1:0)+"-"+st.cur+"-"+st.done.join()+"-"+st.finished+"-"+st.shown;if(v!==lastView){if(narrow()&&lastView)$("scene").scrollIntoView({behavior:"smooth",block:"start"});lastView=v}}
+function render(){
+  bar();setTimeout(showTop,0);
+  if(!st.started)return start();
+  if(st.finished)return finale(true);
+  const i=st.cur;
+  if(st.done[i]&&!st.shown)return stationDone(i);
+  if(st.done.every(Boolean))return finale(false);
+  if(st.done[i]){st.cur=st.done.indexOf(false);st.idx=0;save();return render()}
+  station(i);
+}
+function start(){
+  setPic(picStart(),"Die Freunde verstecken sich nachts im Gebüsch vor der Hütte");
+  bubble(`<b>Davus:</b> „Ich habe am Fenster alles gehört: Pomponius und Narcissus wollen Incitatus töten! Marcipor kauft gerade Möhren, Pseudolus ist allein bei Incitatus. Jetzt oder nie!“`);
+  $("panel").innerHTML=`<h2>Seid ihr bereit?</h2><p class="task" style="font-weight:400">Ihr habt 15 Minuten, bevor Narcissus zurückkommt. Löst die vier Stationen, sammelt die Buchstaben und öffnet am Ende die Hütte. Wer wenige Fehler macht, bekommt bis zu drei Lorbeerkränze.</p>
+   <div class="row"><input id="tn" maxlength="20" placeholder="Name eures Teams" aria-label="Name eures Teams" style="font-size:20px;padding:11px 14px;border:2px solid var(--lila);border-radius:12px;background:var(--bg);width:min(320px,100%)">
+   <button class="go" id="go">Los geht’s!</button></div>`;
+  const go=()=>{st.team=$("tn").value.trim()||"Incitatus";st.started=true;st.end=Date.now()+15*60*1000;save();tone(392,.15);tone(523,.2,"sine",.12);render()};
+  $("go").onclick=go;$("tn").onkeydown=e=>{if(e.key==="Enter")go()};
+}
+function station(i){
+  const s=S[i];
+  drawPic(i,st.idx);bubble(st.idx===0?s.story:"");
+  if(i===1)return pingpong();
+  const it=s.items[st.idx];
+  const opts=i===0?ENDS:i===3?FNKEYS:shuffle(it.o);
+  const lab=o=>i===3?`<b>${FN[o][0]}</b><small>${FN[o][1]}</small>`:esc(o);
+  $("panel").innerHTML=`<h2>Station ${i+1}: ${s.name}</h2><p class="task">${s.task}</p>
+     <div class="count">Aufgabe ${st.idx+1} von ${s.items.length}</div>
+     <div class="q la">${i===0?esc(it.q):it.q}${it.sub?`<small>${esc(it.sub)}</small>`:""}</div>
+     <div class="opts${i===0?" five":i===3?" fn":""}">${opts.map(o=>`<button class="opt${i===3?"":" la"}" data-o="${esc(o)}">${lab(o)}</button>`).join("")}</div>
+     <div class="fb" id="fb"></div><div class="row">${tipUI(s)}</div>`;
+  bindTip();
+  document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>answer(b,it,i));
+}
+function answer(b,it,i){
+  const fb=$("fb");
+  if(b.dataset.o===it.a){
+    b.classList.add("right");sGood();
+    document.querySelectorAll(".opt").forEach(x=>x.disabled=true);
+    fb.className="fb good";
+    const sol=i===3?esc(it.ex)+" → "+FN[it.a][2]:i===0?`<span class="la">${esc(it.q.replace("___",it.a.slice(1)))}</span>`:esc(it.de);
+    fb.innerHTML=`<b>${PRAISE[Math.floor(Math.random()*PRAISE.length)]}</b> ${sol}`;
+    if(narrow())fb.scrollIntoView({behavior:"smooth",block:"nearest"});
+    drawPic(i,st.idx+1);
+    setTimeout(()=>{st.idx++;if(st.idx>=S[i].items.length){st.done[i]=true;st.idx=0;st.shown=false}save();render()},1600);
+  }else{
+    b.classList.add("wrong","shake");b.disabled=true;sBad();st.errors++;save();
+    fb.className="fb bad";
+    fb.innerHTML=`<b>Non recte!</b> `+(i===3?"Stellt die Frage vom Prädikat aus: Womit? Worüber? Wo? Mit wem?":"Schaut auf die Lernform und auf Singular oder Plural.");
+  }
+}
+function pingpong(){
+  const s=S[1],it=s.items[st.idx],left=st.idx%2===0;
+  $("panel").innerHTML=`<h2>Station 2: ${s.name}</h2><p class="task">${s.task}</p>
+    <div class="count">Treffer ${st.idx} von 8 · Am Zug: <b>${left?"Davus (links)":"Afra (rechts)"}</b></div>
+    <div class="q la">${esc(it.q)}<small>${esc(it.sub)}</small></div>
+    <div class="opts">${shuffle(it.o).map(o=>`<button class="opt la" data-o="${esc(o)}">${esc(o)}</button>`).join("")}</div>
+    <div class="fb" id="fb"></div><div class="row">${tipUI(s)}</div>`;
+  bindTip();
+  document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+    const fb=$("fb");
+    if(b.dataset.o===it.a){
+      b.classList.add("right");sPing();setTimeout(sPing,650);document.querySelectorAll(".opt").forEach(x=>x.disabled=true);
+      fb.className="fb good";fb.innerHTML=`<b>${PRAISE[st.idx%3]}</b> <span class="la">${esc(it.q)} → ${esc(it.a)}</span>`;
+      if(narrow())fb.scrollIntoView({behavior:"smooth",block:"nearest"});
+      drawPic(1,st.idx+1);
+      setTimeout(()=>{st.idx++;if(st.idx>=s.items.length){st.done[1]=true;st.idx=0;st.shown=false}save();render()},1600);
+    }else{
+      b.classList.add("wrong","shake");b.disabled=true;sBad();st.errors++;save();
+      fb.className="fb bad";fb.innerHTML="<b>Non recte!</b> Der Ball ist im Netz. Achtet auf die Endung und die Lernform.";
+    }
+  });
+}
+function confetti(n){
+  const sc=$("scene");
+  for(let k=0;k<n;k++){const c=document.createElement("span");c.className="fall";c.style.left=Math.random()*95+"%";c.style.animationDuration=(1.8+Math.random()*1.6)+"s";c.style.animationDelay=Math.random()*.6+"s";
+    c.innerHTML='<svg viewBox="0 0 64 24" width="34"><path d="M0 12 L46 3 L46 21Z" fill="#f29a52"/><path d="M46 7 l14 -6 M46 12 l16 0 M46 17 l14 6" stroke="#5fae7c" stroke-width="4"/></svg>';
+    sc.appendChild(c);setTimeout(()=>c.remove(),4500)}
+}
+function stationDone(i){
+  sWin();drawPic(i,S[i].items.length);bubble("");
+  $("panel").innerHTML=`<div class="win"><h2>Station ${i+1} geschafft! Euer Buchstabe:</h2><div class="big">${CODE[i]}</div>
+    <p>${S[i].done}</p><button class="go" id="nx">${i<3?"Weiter zu Station "+(i+2):"Zum Lösungswort"}</button></div>`;
+  confetti(14);
+  $("nx").onclick=()=>{st.shown=true;if(i<3){st.cur=i+1;st.idx=0}save();render()};
+}
+function finale(won){
+  setPic(picEnd(),"Incitatus ist mit den Freunden im Gebüsch in Sicherheit");
+  if(won){
+    bubble(`<b>Afra:</b> „Fuga Incitatum servamus!“ – „Durch Flucht retten wir Incitatus!“ Doch da hört ihr Schritte … Wie es weitergeht, lest ihr in Lektion 4.`);
+    $("panel").innerHTML=`<div class="win"><div class="big">FUGA</div><h2 style="margin-top:8px">Team ${esc(st.team)} hat Incitatus befreit!</h2>
+      <div>${laurel(stars3())}</div><p>Fehler: ${st.errors} · Restzeit: ${esc(timeLeft())}</p></div>`;
+    confetti(30);return;
+  }
+  bubble(`<b>Afra:</b> „Ihr habt alle vier Buchstaben! Setzt sie in der Reihenfolge der Stationen zusammen.“`);
+  $("panel").innerHTML=`<h2>Das Lösungswort</h2>
+    <div class="row"><input id="w" class="la" maxlength="8" autocomplete="off" aria-label="Lösungswort" style="font-size:30px;padding:8px 14px;border:2px solid var(--lila);border-radius:12px;width:200px;background:var(--bg);text-transform:uppercase">
+    <button class="go" id="ok">Prüfen</button></div><div class="fb" id="fb"></div><div id="last"></div>`;
+  const check=()=>{
+    const fb=$("fb");
+    if($("w").value.trim().toUpperCase()==="FUGA"){
+      sGood();fb.className="fb good";fb.innerHTML=`<b>Recte!</b> <span class="la">fuga</span> – die Flucht. Letzte Frage: Was bedeutet <span class="la">fuga</span> in diesem Satz?`;
+      $("last").innerHTML=`<div class="q la" style="margin-top:8px">Fuga Incitatum servamus!</div><div class="opts">${shuffle(["durch Flucht","die Flucht","vor der Flucht"]).map(o=>`<button class="opt" data-o="${o}">${o}</button>`).join("")}</div><div class="fb" id="fb2"></div>`;
+      document.querySelectorAll("#last .opt").forEach(b=>b.onclick=()=>{
+        if(b.dataset.o==="durch Flucht"){b.classList.add("right");sWin();$("fb2").className="fb good";$("fb2").innerHTML="<b>Optime!</b> Wodurch retten wir Incitatus? – durch Flucht → Ablativ des Mittels.";setTimeout(()=>{st.finished=true;save();render()},1800)}
+        else{b.classList.add("wrong","shake");b.disabled=true;sBad();st.errors++;save();$("fb2").className="fb bad";$("fb2").innerHTML="<b>Non recte!</b> Fragt vom Prädikat aus: Wodurch retten wir Incitatus?"}
+      });
+    }else{sBad();fb.className="fb bad";fb.innerHTML="<b>Non recte!</b> Das Schloss bleibt zu. Prüft die Reihenfolge der Buchstaben.";}
+  };
+  $("ok").onclick=check;$("w").onkeydown=e=>{if(e.key==="Enter")check()};
+}
+function timeLeft(){const ms=Math.max(0,st.end-Date.now());const m=Math.floor(ms/60000),s=Math.floor(ms%60000/1000);return `${m}:${String(s).padStart(2,"0")}`}
+function tick(){
+  const t=$("timer");
+  if(!st.started){t.textContent="15:00";t.classList.remove("hot");return}
+  if(st.finished)return;
+  const ms=st.end-Date.now();
+  t.textContent=ms>0?(narrow()?"":"Noch ")+timeLeft():(narrow()?"0:00":"Narcissus kommt!");
+  t.classList.toggle("hot",ms<3*60000);
+}
+setInterval(tick,1000);tick();
+const ro=new ResizeObserver(()=>fit());ro.observe($("scene"));ro.observe($("side"));
+
+$("path").onclick=e=>{const b=e.target.closest(".st");if(!b||b.disabled)return;const i=+b.dataset.i;if(i!==st.cur){st.cur=i;st.idx=0;st.shown=true;save();render()}};
+let armed=false;
+$("restart").onclick=()=>{
+  if(!armed){armed=true;$("restart").textContent="Wirklich?";setTimeout(()=>{armed=false;$("restart").textContent="Neu starten"},3000);return}
+  st=fresh();save();armed=false;$("restart").textContent="Neu starten";render();tick();
+};
+
+render();
+}
+</script>
+</body>
+</html>
